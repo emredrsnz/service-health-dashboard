@@ -1,0 +1,4 @@
+feedparser==6.0.11
+jinja2==3.1.4
+# Für die Statuspage-JSON-API reicht die Python-Standardbibliothek (urllib),
+# daher keine zusätzliche HTTP-Library nötig.

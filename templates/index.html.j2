@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="refresh" content="120">
+<title>IT Vendor Health Dashboard</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card-bg: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --orange: #d97706;
+    --orange-bg: #fffbeb;
+    --grey: #6b7280;
+    --grey-bg: #f3f4f6;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --accent: #4f46e5;
+    --accent-bg: #eef2ff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  header {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 32px;
+  }
+
+  header h1 {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .summary {
+    display: flex;
+    gap: 32px;
+    padding: 16px 32px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .summary .stat {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .summary .stat .value {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .summary .stat .label {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .stat.incidents .value { color: var(--red); }
+  .stat.vendors .value { color: var(--orange); }
+
+  .error-banner {
+    max-width: 1100px;
+    margin: 16px auto 0 auto;
+    padding: 0 32px;
+  }
+
+  .error-banner .box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+
+  .error-banner .box strong { display: block; margin-bottom: 4px; }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 32px 64px 32px;
+  }
+
+  .all-clear {
+    background: var(--green-bg);
+    border: 1px solid #bbf7d0;
+    color: var(--green);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 32px;
+  }
+
+  .all-clear span {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: #15803d;
+    margin-top: 8px;
+  }
+
+  section.block { margin-bottom: 40px; }
+
+  h2.section-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin: 0 0 16px 0;
+  }
+
+  .vendor-group {
+    margin-bottom: 28px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .vendor-group-header {
+    padding: 12px 18px;
+    background: #fafafa;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .vendor-group-header .count {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .vendor-group-body { padding: 14px 18px; }
+
+  .service-group { margin-bottom: 18px; }
+  .service-group:last-child { margin-bottom: 0; }
+
+  .service-group h3 {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: 0 0 8px 0;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--grey);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .card.status-red { border-left-color: var(--red); }
+  .card.status-orange { border-left-color: var(--orange); }
+  .card.status-grey { border-left-color: var(--grey); }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .card-title {
+    font-weight: 600;
+    font-size: 14.5px;
+    margin: 0;
+  }
+
+  .card-time {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 8px 0;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .badge.status-red { color: var(--red); background: var(--red-bg); }
+  .badge.status-orange { color: var(--orange); background: var(--orange-bg); }
+  .badge.status-grey { color: var(--grey); background: var(--grey-bg); }
+  .badge.label { color: var(--accent); background: var(--accent-bg); }
+
+  .card-description {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 6px 0 8px 0;
+    line-height: 1.4;
+  }
+
+  .card-link {
+    font-size: 12.5px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .card-link:hover { text-decoration: underline; }
+
+  .advisory-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+  }
+
+  .advisory-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .advisory-title { font-size: 13.5px; font-weight: 600; margin: 0; }
+
+  .quiet-vendors {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: var(--green-bg);
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: #15803d;
+  }
+
+  .quiet-vendors strong { color: var(--green); }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>IT Vendor Health Dashboard</h1>
+  <p>Aktive Incidents & Security-Advisories unserer Hersteller &middot; automatisch aktualisiert</p>
+</header>
+
+<div class="summary">
+  <div class="stat incidents">
+    <span class="value">{{ active_count }}</span>
+    <span class="label">aktive Incidents</span>
+  </div>
+  <div class="stat vendors">
+    <span class="value">{{ affected_vendors }}</span>
+    <span class="label">betroffene Hersteller</span>
+  </div>
+  <div class="stat">
+    <span class="value" style="color:var(--text-muted); font-size:13px; font-weight:400;">
+      Stand: {{ generated_at.strftime("%d.%m.%Y %H:%M UTC") }}
+    </span>
+  </div>
+</div>
+
+{% if errors %}
+<div class="error-banner">
+  <div class="box">
+    <strong>Hinweis: {{ errors|length }} Quelle(n) konnten gerade nicht abgerufen werden</strong>
+    {{ errors|join(" · ") }}
+  </div>
+</div>
+{% endif %}
+
+<main>
+  {% if active_count == 0 %}
+    <div class="all-clear">
+      Keine aktiven Incidents
+      <span>Alle überwachten Hersteller melden aktuell keine bekannte Störung.</span>
+    </div>
+  {% else %}
+    <section class="block">
+      <h2 class="section-title">Aktive Incidents</h2>
+      {% for vendor, services in grouped.items() %}
+        <div class="vendor-group">
+          <div class="vendor-group-header">
+            <span>{{ vendor }}</span>
+            <span class="count">
+              {{ services.values()|map('length')|sum }} aktiv
+              &middot; {{ services|length }} Dienst{{ "" if services|length == 1 else "e" }}
+            </span>
+          </div>
+          <div class="vendor-group-body">
+            {% for service, incidents in services.items() %}
+              <div class="service-group">
+                <h3>{{ service }}</h3>
+                {% for inc in incidents %}
+                  <div class="card {{ inc.status_class }}">
+                    <div class="card-top">
+                      <p class="card-title">{{ inc.title }}</p>
+                      {% if inc.published %}
+                        <span class="card-time">{{ inc.published.strftime("%d.%m.%Y %H:%M UTC") }}</span>
+                      {% endif %}
+                    </div>
+                    <div class="badges">
+                      <span class="badge {{ inc.status_class }}">{{ inc.status_label }}</span>
+                      {% for l in inc.labels %}
+                        <span class="badge label">{{ l }}</span>
+                      {% endfor %}
+                    </div>
+                    {% if inc.description %}
+                      <p class="card-description">{{ inc.description }}</p>
+                    {% endif %}
+                    <a class="card-link" href="{{ inc.link }}" target="_blank" rel="noopener">Details ansehen &rarr;</a>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  {% if quiet_vendors %}
+    <div class="quiet-vendors">
+      <strong>Ebenfalls geprüft, aktuell keine aktiven Incidents:</strong>
+      {{ quiet_vendors|join(" · ") }}
+    </div>
+  {% endif %}
+
+  {% if advisories %}
+    <section class="block">
+      <h2 class="section-title">Security Advisories</h2>
+      {% for adv in advisories %}
+        <div class="advisory-card">
+          <div class="advisory-top">
+            <p class="advisory-title">{{ adv.title }}</p>
+            {% if adv.published %}
+              <span class="card-time">{{ adv.published.strftime("%d.%m.%Y %H:%M UTC") }}</span>
+            {% endif %}
+          </div>
+          <div class="badges">
+            <span class="badge label">{{ adv.vendor }}</span>
+          </div>
+          {% if adv.description %}
+            <p class="card-description">{{ adv.description }}</p>
+          {% endif %}
+          <a class="card-link" href="{{ adv.link }}" target="_blank" rel="noopener">Advisory ansehen &rarr;</a>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+</main>
+
+<footer>
+  Status-Dashboard &middot; Auto-Refresh alle 2 Minuten
+</footer>
+
+</body>
+</html>

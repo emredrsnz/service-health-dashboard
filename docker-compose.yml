@@ -1,0 +1,12 @@
+services:
+  service-health-dashboard:
+    build: .
+    image: service-health-dashboard:latest
+    container_name: service-health-dashboard
+    restart: unless-stopped
+    ports:
+      - "3003:8080"          # links: Port auf dem Host, rechts: Container-Port
+    environment:
+      REFRESH_SECONDS: "600"  # alle 10 Minuten neu abrufen
+    # Quellen (Microsoft, SentinelOne, Hornetsecurity, Bitdefender, Barracuda,
+    # UniFi, Fortinet PSIRT) werden über config.json gesteuert, nicht hier.
